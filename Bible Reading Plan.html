@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bible Reading Plan — Andrew &amp; Libby</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --cream: #faf6f0;
+    --warm-white: #fffdf8;
+    --gold: #a0752a;
+    --dark-gold: #7a5a1e;
+    --navy: #1e2d4a;
+    --text: #2c2416;
+    --text-light: #6b5b3e;
+    --border: #d4c4a0;
+    --section-bg: #f5ede0;
+    --poetry-bg: #f9f4ec;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--cream);
+    color: var(--text);
+    font-family: Georgia, 'Times New Roman', serif;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* ── Header ─────────────────────────────────────── */
+  .site-header {
+    background: var(--navy);
+    color: #fffdf8;
+    text-align: center;
+    padding: 2rem 1rem 1.5rem;
+    border-bottom: 3px solid var(--gold);
+  }
+  .site-header h1 {
+    font-size: clamp(1.4rem, 4vw, 2.2rem);
+    font-weight: 700;
+    letter-spacing: .03em;
+    margin-bottom: .4rem;
+  }
+  .site-header .subtitle {
+    font-size: .95rem;
+    color: #c9b98a;
+    font-style: italic;
+  }
+
+  /* ── Intro Banner ────────────────────────────────── */
+  .intro-banner {
+    background: var(--warm-white);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 1.5rem auto;
+    max-width: 860px;
+    padding: 1.1rem 1.5rem;
+    font-size: .9rem;
+    color: var(--text-light);
+    line-height: 1.65;
+  }
+  .intro-banner strong { color: var(--dark-gold); }
+
+  /* ── Day Tabs ────────────────────────────────────── */
+  .tabs-wrapper {
+    max-width: 860px;
+    margin: 0 auto 0;
+    padding: 0 1rem;
+    overflow-x: auto;
+  }
+  .tabs {
+    display: flex;
+    gap: .35rem;
+    padding-bottom: .5rem;
+    white-space: nowrap;
+  }
+  .tab-btn {
+    background: var(--warm-white);
+    border: 1.5px solid var(--border);
+    border-radius: 6px 6px 0 0;
+    color: var(--text-light);
+    cursor: pointer;
+    font-family: Georgia, serif;
+    font-size: .82rem;
+    padding: .45rem .85rem;
+    transition: all .2s;
+  }
+  .tab-btn:hover { background: var(--section-bg); color: var(--dark-gold); }
+  .tab-btn.active {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fffdf8;
+    font-weight: 700;
+  }
+
+  /* ── Day Panel ───────────────────────────────────── */
+  .day-panel {
+    display: none;
+    max-width: 860px;
+    margin: 0 auto 3rem;
+    padding: 0 1rem;
+  }
+  .day-panel.active { display: block; }
+
+  /* ── Day Card ────────────────────────────────────── */
+  .day-card {
+    background: var(--warm-white);
+    border: 1px solid var(--border);
+    border-radius: 0 8px 8px 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(44,36,22,.07);
+  }
+
+  /* ── Day Hero ────────────────────────────────────── */
+  .day-hero {
+    background: linear-gradient(135deg, var(--navy) 0%, #2e4268 100%);
+    color: #fffdf8;
+    padding: 2rem 2rem 1.6rem;
+    border-bottom: 3px solid var(--gold);
+  }
+  .day-hero .day-label {
+    font-size: .8rem;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: #c9b98a;
+    margin-bottom: .35rem;
+  }
+  .day-hero h2 {
+    font-size: clamp(1.3rem, 3.5vw, 1.9rem);
+    font-weight: 700;
+    margin-bottom: .2rem;
+  }
+  .day-hero .chapter-title {
+    font-style: italic;
+    color: #c9b98a;
+    font-size: 1rem;
+  }
+
+  /* ── Section ─────────────────────────────────────── */
+  .section {
+    padding: 1.6rem 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .section:last-child { border-bottom: none; }
+  .section-label {
+    display: inline-block;
+    background: var(--gold);
+    color: #fffdf8;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    padding: .2rem .65rem;
+    border-radius: 4px;
+    margin-bottom: .9rem;
+  }
+
+  /* ── Scripture ───────────────────────────────────── */
+  .scripture {
+    background: var(--poetry-bg);
+    border-left: 4px solid var(--gold);
+    border-radius: 0 6px 6px 0;
+    padding: 1.2rem 1.4rem;
+    font-size: 1.02rem;
+    line-height: 1.85;
+    color: var(--text);
+  }
+  sup.vn {
+    color: var(--gold);
+    font-size: .65rem;
+    font-weight: 700;
+    vertical-align: super;
+    margin-right: .15em;
+    margin-left: .35em;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+  }
+  sup.vn:first-child { margin-left: 0; }
+  .poetry {
+    margin: .4rem 0 .4rem 1.5rem;
+    font-style: italic;
+    color: var(--text);
+    line-height: 1.9;
+  }
+  .poetry-indent {
+    margin-left: 2rem;
+    font-style: italic;
+    color: var(--text);
+  }
+  .lord {
+    font-variant: small-caps;
+    font-size: 1em;
+    letter-spacing: .04em;
+  }
+  .scripture p { margin-bottom: .6rem; }
+  .scripture p:last-child { margin-bottom: 0; }
+
+  /* ── Translation Notes ───────────────────────────── */
+  .trans-notes ul {
+    list-style: none;
+    padding: 0;
+  }
+  .trans-notes li {
+    padding: .45rem 0 .45rem 1.3rem;
+    border-bottom: 1px dashed var(--border);
+    position: relative;
+    font-size: .95rem;
+    color: var(--text);
+  }
+  .trans-notes li:last-child { border-bottom: none; }
+  .trans-notes li::before {
+    content: '◆';
+    position: absolute;
+    left: 0;
+    color: var(--gold);
+    font-size: .6rem;
+    top: .75rem;
+  }
+  .trans-notes li strong { color: var(--dark-gold); }
+
+  /* ── Overview ────────────────────────────────────── */
+  .overview p {
+    font-size: .97rem;
+    color: var(--text);
+    line-height: 1.75;
+  }
+
+  /* ── Map ─────────────────────────────────────────── */
+  .map-container {
+    height: 340px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1.5px solid var(--border);
+  }
+
+  /* ── Commentary ──────────────────────────────────── */
+  .commentary p {
+    font-size: .96rem;
+    color: var(--text);
+    line-height: 1.78;
+    margin-bottom: 1rem;
+  }
+  .commentary p:last-child { margin-bottom: 0; }
+
+  /* ── Interpretive Note ───────────────────────────── */
+  .interp-note {
+    background: var(--section-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1rem 1.2rem;
+    font-size: .9rem;
+    font-style: italic;
+    color: var(--text-light);
+  }
+  .interp-note::before {
+    content: 'Note: ';
+    font-style: normal;
+    font-weight: 700;
+    color: var(--dark-gold);
+  }
+
+  /* ── Related Psalm ───────────────────────────────── */
+  .psalm-header {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: .7rem;
+  }
+  .psalm-header em {
+    font-style: italic;
+    color: var(--text-light);
+    font-size: .9rem;
+    font-weight: 400;
+  }
+  .psalm-connection {
+    font-size: .9rem;
+    color: var(--text-light);
+    margin-top: .9rem;
+    font-style: italic;
+  }
+
+  /* ── Bottom Nav ──────────────────────────────────── */
+  .day-nav {
+    display: flex;
+    justify-content: space-between;
+    padding: 1.2rem 2rem;
+    background: var(--section-bg);
+    border-top: 1px solid var(--border);
+  }
+  .nav-btn {
+    background: var(--navy);
+    border: none;
+    border-radius: 6px;
+    color: #fffdf8;
+    cursor: pointer;
+    font-family: Georgia, serif;
+    font-size: .88rem;
+    padding: .55rem 1.2rem;
+    transition: background .2s;
+  }
+  .nav-btn:hover { background: var(--dark-gold); }
+  .nav-btn:disabled {
+    background: var(--border);
+    color: var(--text-light);
+    cursor: default;
+  }
+  .nav-btn.ghost {
+    background: transparent;
+    color: transparent;
+    pointer-events: none;
+  }
+
+  /* ── Footer ──────────────────────────────────────── */
+  .site-footer {
+    text-align: center;
+    padding: 1.5rem 1rem;
+    font-size: .8rem;
+    color: var(--text-light);
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 600px) {
+    .section { padding: 1.2rem 1rem; }
+    .day-hero { padding: 1.4rem 1rem 1.2rem; }
+    .day-nav { padding: 1rem; }
+    .scripture { padding: 1rem; font-size: .95rem; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <h1>Bible Reading Plan</h1>
+  <div class="subtitle">Andrew &amp; Libby · One Chapter Per Day</div>
+</header>
+
+<div style="max-width:860px;margin:0 auto;padding:0 1rem;">
+  <div class="intro-banner">
+    <strong>Welcome to your daily Bible reading.</strong> You are reading through the Bible one chapter per day, beginning with <strong>Amos</strong> (9 chapters). After Amos, the plan continues through books in a mixed order of Old and New Testament, ensuring variety and balance. At this pace — one chapter per day — the complete Bible (1,189 chapters) takes approximately <strong>3 years and 3 months</strong>. This 7-day trial covers <strong>Amos 1–7</strong>.
+  </div>
+</div>
+
+<div class="tabs-wrapper">
+  <div class="tabs" id="tabs">
+    <button class="tab-btn active" onclick="showDay(0)">Day 1 · Amos 1</button>
+    <button class="tab-btn" onclick="showDay(1)">Day 2 · Amos 2</button>
+    <button class="tab-btn" onclick="showDay(2)">Day 3 · Amos 3</button>
+    <button class="tab-btn" onclick="showDay(3)">Day 4 · Amos 4</button>
+    <button class="tab-btn" onclick="showDay(4)">Day 5 · Amos 5</button>
+    <button class="tab-btn" onclick="showDay(5)">Day 6 · Amos 6</button>
+    <button class="tab-btn" onclick="showDay(6)">Day 7 · Amos 7</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     DAY 1 — AMOS 1
+═══════════════════════════════════════════════════════════ -->
+<div class="day-panel active" id="day-0">
+  <div class="day-card">
+    <div class="day-hero">
+      <div class="day-label">Day 1 of 7</div>
+      <h2>Amos 1 — Judgment upon the Nations</h2>
+      <div class="chapter-title">"The <span class="lord">Lord</span> roars from Zion"</div>
+    </div>
+
+    <!-- Overview -->
+    <div class="section overview">
+      <div class="section-label">Chapter Overview</div>
+      <p>Amos 1 opens with a brief biography of the prophet — a shepherd from the small Judean town of Tekoa — and sets the scene during a time of relative prosperity under Uzziah and Jeroboam II, before an earthquake everyone apparently remembered well. Then comes the thunderclap: God is roaring from Jerusalem like a lion, and the consequences reach to the top of Carmel. What follows is a series of eight oracles against Israel's neighbors — Damascus (Syria), Gaza (Philistia), Tyre (Phoenicia), Edom, and Ammon — each announced with the same repeating refrain: "For three transgressions… and for four, I will not revoke the punishment." These nations are condemned not for breaking Israel's law, but for crimes against basic human dignity: slave trading, wholesale population transfers, brutal battlefield atrocities against pregnant women, and betrayal of treaty oaths. God is judge over all nations, and even those who have never read the Torah are held accountable for what we might call natural law or the unwritten moral code written on human hearts.</p>
+    </div>
+
+    <!-- Map -->
+    <div class="section">
+      <div class="section-label">Locations Map</div>
+      <div class="map-container" id="map-0"></div>
+    </div>
+
+    <!-- Scripture -->
+    <div class="section">
+      <div class="section-label">Scripture · ESV</div>
+      <div class="scripture">
+        <p><sup class="vn">1</sup>The words of Amos, who was among the shepherds of Tekoa, which he saw concerning Israel in the days of Uzziah king of Judah and in the days of Jeroboam the son of Joash, king of Israel, two years before the earthquake.</p>
+        <p><sup class="vn">2</sup>And he said:</p>
+        <div class="poetry">"The <span class="lord">Lord</span> roars from Zion<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and utters his voice from Jerusalem;<br>
+        the pastures of the shepherds mourn,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and the top of Carmel withers."</div>
+        <p><sup class="vn">3</sup>Thus says the <span class="lord">Lord</span>: "For three transgressions of Damascus, and for four, I will not revoke the punishment, because they have threshed Gilead with threshing sledges of iron. <sup class="vn">4</sup>So I will send a fire upon the house of Hazael, and it shall devour the strongholds of Ben-hadad. <sup class="vn">5</sup>I will break the gate-bar of Damascus, and cut off the inhabitants from the Valley of Aven, and him who holds the scepter from Beth-eden; and the people of Syria shall go into exile to Kir," says the <span class="lord">Lord</span>.</p>
+        <p><sup class="vn">6</sup>Thus says the <span class="lord">Lord</span>: "For three transgressions of Gaza, and for four, I will not revoke the punishment, because they carried into exile a whole people to deliver them up to Edom. <sup class="vn">7</sup>So I will send a fire upon the wall of Gaza, and it shall devour her strongholds. <sup class="vn">8</sup>I will cut off the inhabitants from Ashdod, and him who holds the scepter from Ashkelon; I will turn my hand against Ekron, and the remnant of the Philistines shall perish," says the Lord <span class="lord">God</span>.</p>
+        <p><sup class="vn">9</sup>Thus says the <span class="lord">Lord</span>: "For three transgressions of Tyre, and for four, I will not revoke the punishment, because they delivered up a whole people to Edom, and did not remember the covenant of brotherhood. <sup class="vn">10</sup>So I will send a fire upon the wall of Tyre, and it shall devour her strongholds."</p>
+        <p><sup class="vn">11</sup>Thus says the <span class="lord">Lord</span>: "For three transgressions of Edom, and for four, I will not revoke the punishment, because he pursued his brother with the sword and cast off all pity, and his anger tore perpetually, and he kept his wrath forever. <sup class="vn">12</sup>So I will send a fire upon Teman, and it shall devour the strongholds of Bozrah."</p>
+        <p><sup class="vn">13</sup>Thus says the <span class="lord">Lord</span>: "For three transgressions of the Ammonites, and for four, I will not revoke the punishment, because they have ripped open pregnant women in Gilead, that they might enlarge their border. <sup class="vn">14</sup>So I will kindle a fire in the wall of Rabbah, and it shall devour her strongholds, with shouting on the day of battle, with a tempest in the day of the whirlwind; <sup class="vn">15</sup>and their king shall go into exile, he and his princes together," says the <span class="lord">Lord</span>.</p>
+      </div>
+    </div>
+
+    <!-- Translation Notes -->
+    <div class="section trans-notes">
+      <div class="section-label">Translation Notes</div>
+      <ul>
+        <li><strong>v.1 "shepherds" (ESV, NIV) vs. "herdsmen" (KJV):</strong> The Hebrew <em>nōqedîm</em> is a rare term for a specific type of livestock owner — likely a breeder of a particular breed of sheep — not merely a common shepherd. The KJV's "herdsmen" slightly broadens the meaning; the ESV and NIV preserve the pastoral specificity. The NRSV renders it "shepherds" as well.</li>
+        <li><strong>v.3 "I will not revoke the punishment" (ESV) vs. "I will not turn away the punishment thereof" (KJV):</strong> The Hebrew is literally "I will not cause it to return" (<em>lōʾ ʾăšîbennû</em>). ESV and NIV modernize idiomatically; KJV is more literal. The NRSV renders "I will not revoke the punishment" in agreement with ESV, emphasizing the finality of the decree.</li>
+        <li><strong>v.9 "covenant of brotherhood" (ESV, NRSV) vs. "brotherly covenant" (KJV, NIV):</strong> This phrase refers to a treaty obligation, possibly the alliance between Hiram of Tyre and Solomon. ESV and NRSV highlight the relational dimension (covenant of brotherhood) while KJV and NIV lean more toward a political reading. The theological weight differs: covenant language evokes solemn divine sanction against its breach.</li>
+      </ul>
+    </div>
+
+    <!-- Commentary -->
+    <div class="section commentary">
+      <div class="section-label">Commentary</div>
+      <p><strong>The Prophet and His Setting.</strong> Matthew Henry draws attention to the deliberate contrast in verse 1 between Amos's humble origins and the grandeur of his message. A shepherd from Tekoa — a small town about ten miles south of Jerusalem — is given visions of worldwide judgment. Henry sees in this God's habitual preference for unlikely instruments: "God often takes the weak and despised things of the world to confound the mighty." Calvin similarly observes that the rural and uneducated background of Amos lends authority to his message rather than diminishing it, since no one could credit his boldness to personal ambition or priestly self-interest. The mention of "two years before the earthquake" (likely the earthquake referenced in Zechariah 14:5) gives the oracles a historical anchor and suggests that Amos's warnings were soon visibly confirmed by nature itself.</p>
+      <p><strong>The Divine Roar and Its Scope.</strong> The image of the Lord roaring from Zion in verse 2 is foundational to the entire book. Keil and Delitzsch note that the lion's roar, in ancient Near Eastern imagery, was the sound made just before a lion springs upon its prey — not a distant threat, but an imminent one. The withering of Carmel's summit is geographically significant: Carmel was renowned for its lush vegetation, so if even Carmel withers at God's voice, nothing in the land is safe. The ESV Study Bible observes that this verse functions as a theological overture to all nine chapters: the God who made covenant with Israel at Zion now thunders judgment from that same holy mountain, and the sound reaches every nation.</p>
+      <p><strong>The Structure of the Oracles.</strong> Andersen and Freedman (Word Biblical Commentary) analyze the famous "three transgressions… and for four" formula in detail. This is a numerical idiom meaning "the full measure has been reached and exceeded" — not a literal count of exactly three or four sins. The structure is a graded numerical saying common in ancient wisdom literature (cf. Proverbs 30). Each oracle follows the same pattern: the formula, the specific crime, the judgment (fire on walls and strongholds), and a closing affirmation. The literary symmetry would have been immediately apparent to the original audience and functioned rhetorically to draw them in — neighboring nation after neighboring nation condemned — creating growing anticipation.</p>
+      <p><strong>Crimes against Humanity.</strong> Alec Motyer (commentary on Amos) stresses that the crimes listed are not merely political failures but violations of what he calls "the common moral order." Damascus's iron threshing sledges used on Gilead's people, Gaza's wholesale slave trading to Edom, Tyre's betrayal of brotherhood treaties, Edom's relentless familial hatred, and Ammon's savage ripping of pregnant women — each represents a different mode of dehumanization. God's judgment falls not because these nations broke Sinai's law (they never received it) but because they violated the human dignity that is grounded in creation. This has enormous implications: Amos is implicitly affirming a natural moral law accessible to all peoples.</p>
+      <p><strong>A Trap for Israel.</strong> The literary genius of this opening chapter — fully appreciated by Calvin, Henry, and Motyer alike — is that its original audience, Israel, would have listened with delight and approval as each neighboring enemy was condemned. Syria, Philistia, Phoenicia, Edom, Ammon — Israel's ancient rivals are systematically brought before God's bar. The audience would have been nodding along, even cheering. This rhetorical strategy makes what comes in chapters 2–3 all the more devastating: the circle of judgment tightens relentlessly until it lands squarely on Israel herself. Amos is a masterful preacher, and chapter 1 is the carefully laid trap.</p>
+    </div>
+
+    <!-- Interpretive Note -->
+    <div class="section">
+      <div class="section-label">Interpretive Note</div>
+      <div class="interp-note">Some scholars (following the Septuagint rendering) interpret "two years before the earthquake" as a later editorial gloss added after the event to authenticate Amos's prophecy, but most conservative commentators (including Motyer and the ESV Study Bible editors) take it as original, serving as a precise historical marker that would have been immediately understood by the first readers.</div>
+    </div>
+
+    <!-- Related Psalm -->
+    <div class="section">
+      <div class="section-label">Related Psalm</div>
+      <div class="psalm-header">Psalm 2 — <em>"Why do the nations rage?"</em></div>
+      <div class="scripture">
+        <p><sup class="vn">1</sup>Why do the nations rage<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and the peoples plot in vain?<br>
+        <sup class="vn">2</sup>The kings of the earth set themselves,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and the rulers take counsel together,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;against the <span class="lord">Lord</span> and against his Anointed, saying,<br>
+        <sup class="vn">3</sup>"Let us burst their bonds apart<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and cast away their cords from us."<br>
+        <sup class="vn">4</sup>He who sits in the heavens laughs;<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;the Lord holds them in derision.<br>
+        <sup class="vn">5</sup>Then he will speak to them in his wrath,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and terrify them in his fury, saying,<br>
+        <sup class="vn">6</sup>"As for me, I have set my King<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;on Zion, my holy hill."</p>
+      </div>
+      <div class="psalm-connection">Both Amos 1 and Psalm 2 insist that the nations of the earth are not autonomous — they operate under the sovereign rule of the God enthroned on Zion, and their violence and pride will be met with divine laughter and then divine wrath.</div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="day-nav">
+      <button class="nav-btn ghost" disabled>← Previous Day</button>
+      <button class="nav-btn" onclick="showDay(1)">Next Day →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     DAY 2 — AMOS 2
+═══════════════════════════════════════════════════════════ -->
+<div class="day-panel" id="day-1">
+  <div class="day-card">
+    <div class="day-hero">
+      <div class="day-label">Day 2 of 7</div>
+      <h2>Amos 2 — Judgment Comes Home</h2>
+      <div class="chapter-title">"Thus says the <span class="lord">Lord</span>… against Israel"</div>
+    </div>
+
+    <!-- Overview -->
+    <div class="section overview">
+      <div class="section-label">Chapter Overview</div>
+      <p>Chapter 2 completes the great circuit of judgment that began in chapter 1 — but with an unexpected twist. After Moab (condemned for desecrating a king's bones) and Judah (for rejecting God's law), the final and longest oracle falls on Israel itself. The rhetorical trap is sprung. Israel is condemned for economic injustice (selling the poor for the price of sandals), sexual sin intertwined with cultic worship, and the silencing of God's own spokesmen — the prophets and Nazirites he had graciously raised up. What makes this especially searing is the divine rehearsal in the middle of the oracle: God reminds Israel of everything he has done for them — destroyed the fearsome Amorites, brought them out of Egypt, led them through the wilderness, gave them the land. They repaid this grace by telling prophets to shut up and forcing Nazirites to break their vows. The chapter ends with a military reversal prophecy: every category of soldier — swift, strong, archer, horseman — will find their abilities useless on the day of God's judgment.</p>
+    </div>
+
+    <!-- Map -->
+    <div class="section">
+      <div class="section-label">Locations Map</div>
+      <div class="map-container" id="map-1"></div>
+    </div>
+
+    <!-- Scripture -->
+    <div class="section">
+      <div class="section-label">Scripture · ESV</div>
+      <div class="scripture">
+        <p><sup class="vn">1</sup>Thus says the <span class="lord">Lord</span>: "For three transgressions of Moab, and for four, I will not revoke the punishment, because he burned to lime the bones of the king of Edom. <sup class="vn">2</sup>So I will send a fire upon Moab, and it shall devour the strongholds of Kerioth, and Moab shall die amid uproar, amid shouting and the sound of the trumpet; <sup class="vn">3</sup>I will cut off the ruler from its midst, and will kill all its princes with him," says the <span class="lord">Lord</span>.</p>
+        <p><sup class="vn">4</sup>Thus says the <span class="lord">Lord</span>: "For three transgressions of Judah, and for four, I will not revoke the punishment, because they have rejected the law of the <span class="lord">Lord</span>, and have not kept his statutes, but their lies have led them astray, those after which their fathers walked. <sup class="vn">5</sup>So I will send a fire upon Judah, and it shall devour the strongholds of Jerusalem."</p>
+        <p><sup class="vn">6</sup>Thus says the <span class="lord">Lord</span>: "For three transgressions of Israel, and for four, I will not revoke the punishment, because they sell the righteous for silver, and the needy for a pair of sandals— <sup class="vn">7</sup>those who trample the head of the poor into the dust of the earth and turn aside the way of the afflicted; a man and his father go in to the same girl, so that my holy name is profaned; <sup class="vn">8</sup>they lay themselves down beside every altar on garments taken in pledge, and in the house of their God they drink the wine of those who have been fined.</p>
+        <p><sup class="vn">9</sup>"Yet it was I who destroyed the Amorite before them, whose height was like the height of the cedars and who was as strong as the oaks; I destroyed his fruit above and his roots beneath. <sup class="vn">10</sup>Also it was I who brought you up out of the land of Egypt and led you forty years in the wilderness, to possess the land of the Amorite. <sup class="vn">11</sup>And I raised up some of your sons for prophets, and some of your young men for Nazirites. Is it not indeed so, O people of Israel?" declares the <span class="lord">Lord</span>. <sup class="vn">12</sup>"But you made the Nazirites drink wine, and commanded the prophets, saying, 'Do not prophesy.'</p>
+        <p><sup class="vn">13</sup>"Behold, I will press you down in your place, as a cart full of sheaves presses down. <sup class="vn">14</sup>Flight shall perish from the swift, and the strong shall not retain his strength, nor shall the mighty save his life; <sup class="vn">15</sup>he who handles the bow shall not stand, and he who is swift of foot shall not save himself, nor shall he who rides the horse save his life; <sup class="vn">16</sup>and he who is stout of heart among the mighty shall flee away naked in that day," declares the <span class="lord">Lord</span>.</p>
+      </div>
+    </div>
+
+    <!-- Translation Notes -->
+    <div class="section trans-notes">
+      <div class="section-label">Translation Notes</div>
+      <ul>
+        <li><strong>v.6 "a pair of sandals" (ESV, NIV) vs. "for shoes" (KJV):</strong> The Hebrew <em>naʿalayim</em> is dual, literally "two sandals" — a trivially small price. ESV's "a pair of sandals" captures the absurdity of selling a person for something so cheap. The NRSV uses "a pair of sandals" as well. This detail underscores the total devaluation of human dignity in Israel's commercial courts.</li>
+        <li><strong>v.7 "a man and his father go in to the same girl" (ESV) vs. interpretations varying:</strong> KJV has "a man and his father will go in unto the same maid," which is identical in sense. NIV renders "father and son use the same girl." NRSV specifies "father and son go to the same maiden." The word <em>naʿărāh</em> probably refers to a cult prostitute or a female slave, indicating both sexual exploitation and cultic sin — commentators debate which is primary.</li>
+        <li><strong>v.13 "I will press you down" (ESV) vs. "I am pressed under you" (KJV):</strong> This is one of the most debated verses in Amos. The Hebrew <em>ʾāneq</em> is uncertain. KJV takes God as groaning under Israel like an overloaded cart — a vivid image of God burdened by their sin. ESV, NIV, and NRSV translate God as the active agent pressing them down. Most modern critical scholars favor the ESV reading, understanding it as God administering judgment like a crushing weight.</li>
+      </ul>
+    </div>
+
+    <!-- Commentary -->
+    <div class="section commentary">
+      <div class="section-label">Commentary</div>
+      <p><strong>Moab and Judah: Two Stepping Stones.</strong> Andersen and Freedman note the deliberate sequencing of the oracles: the circle moves from distant nations (Syria, Philistia) to near neighbors (Tyre, Edom, Ammon), then to the blood-relatives Moab and Judah, before finally landing on Israel. The Moab oracle is unique in that its crime — burning the bones of the king of Edom to lime — is an offense against a dead enemy, a violation of the sanctity that even enemies' remains deserve. Calvin finds in this a universal principle: God takes notice of how we treat even those who are our adversaries in death. The Judah oracle is notably brief, and its crime is theological rather than social: they "rejected the law of the Lord." For Judah, privilege implies greater accountability.</p>
+      <p><strong>The Israel Oracle's Economic Crimes.</strong> The indictment of Israel in verses 6–8 is multifaceted. Matthew Henry observes that "selling the righteous for silver" likely refers to corrupt judges accepting bribes to condemn innocent people — the poor man who cannot pay is sold into debt slavery for a sum as trivial as a pair of sandals. Alec Motyer emphasizes that this is not merely unfair economic practice but a theological violation: every person bears the image of God, and to trade human beings for pocket change is to blaspheme the Creator. The ESV Study Bible notes that the phrase "turn aside the way of the afflicted" refers to perverting justice in the gate, the ancient Near Eastern equivalent of a courthouse.</p>
+      <p><strong>Cultic and Sexual Sin.</strong> Verses 7b–8 describe sins that blend the sexual and the cultic in ways that are difficult to untangle. Keil and Delitzsch interpret the "man and his father going in to the same girl" as a reference to a cult prostitute associated with the Baal shrines — the sin being not only sexual immorality but the profaning of God's holy name by associating worship with such practices. The use of pledged garments as bedding at the altar and drinking wine from court fines in the house of God suggests that the Israelites had turned their religious rituals into occasions for enjoying wealth extracted from the poor — worship and exploitation fused into one obscene act.</p>
+      <p><strong>Grace Remembered, Grace Rejected.</strong> The pivot in verses 9–12 is rhetorical and theological. God interrupts his indictment to rehearse his own saving history: the Amorites, described in almost mythological terms as cedar-tall and oak-strong, were destroyed before Israel; the Exodus and wilderness sojourn were God's own provision; prophets and Nazirites were gifts of divine grace. The Word Biblical Commentary emphasizes that this is not a digression but the heart of the charge: Israel's sins are not merely moral failures but acts of covenantal betrayal. They sinned against light, against history, against grace. This makes their offense qualitatively different from that of the surrounding nations who never received such gifts.</p>
+      <p><strong>The Military Reversal.</strong> The closing verses (13–16) describe not just defeat but the utter collapse of every human competence. The swift cannot flee, the strong cannot exert strength, the archer cannot stand, the horseman cannot save himself. Motyer observes that this is a point-by-point dismantling of military pride: every category of warrior who might have trusted in his own ability will find that ability stripped away. The final image — "he who is stout of heart among the mighty shall flee away naked" — is a deliberate inversion of heroic imagery. The most courageous will end up the most exposed. This becomes a recurring motif in Amos: God systematically overturns every form of misplaced confidence.</p>
+    </div>
+
+    <!-- Interpretive Note -->
+    <div class="section">
+      <div class="section-label">Interpretive Note</div>
+      <div class="interp-note">The crime listed for Moab — burning a king's bones — is unique among the oracles in that it involves neither Israel nor Judah as victim; it is a sin of one gentile nation against another, demonstrating that God's moral jurisdiction extends to acts of desecration between pagan peoples entirely outside his covenant community.</div>
+    </div>
+
+    <!-- Related Psalm -->
+    <div class="section">
+      <div class="section-label">Related Psalm</div>
+      <div class="psalm-header">Psalm 50 — <em>"God speaks and summons the earth"</em></div>
+      <div class="scripture">
+        <p><sup class="vn">7</sup>Hear, O my people, and I will speak;<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;O Israel, I will testify against you.<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;I am God, your God.<br>
+        <sup class="vn">16</sup>But to the wicked God says:<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;"What right have you to recite my statutes<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;or take my covenant on your lips?<br>
+        <sup class="vn">17</sup>For you hate discipline,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and you cast my words behind you.<br>
+        <sup class="vn">21</sup>These things you have done, and I have been silent;<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;you thought that I was one like yourself.<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;But now I rebuke you and lay the charge before you."</p>
+      </div>
+      <div class="psalm-connection">Like Amos 2, Psalm 50 features God as prosecuting attorney testifying against his own people, indicting Israel not for neglecting ritual but for hypocrisy — performing religious acts while living in moral corruption, wrongly assuming divine silence means divine approval.</div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="day-nav">
+      <button class="nav-btn" onclick="showDay(0)">← Previous Day</button>
+      <button class="nav-btn" onclick="showDay(2)">Next Day →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     DAY 3 — AMOS 3
+═══════════════════════════════════════════════════════════ -->
+<div class="day-panel" id="day-2">
+  <div class="day-card">
+    <div class="day-hero">
+      <div class="day-label">Day 3 of 7</div>
+      <h2>Amos 3 — The Logic of Judgment</h2>
+      <div class="chapter-title">"You only have I known… therefore I will punish you"</div>
+    </div>
+
+    <!-- Overview -->
+    <div class="section overview">
+      <div class="section-label">Chapter Overview</div>
+      <p>Amos 3 is a masterclass in cause-and-effect reasoning applied to theology. The chapter opens with the most counterintuitive statement in the book: "You only have I known of all the families of the earth; therefore I will punish you for all your iniquities." Election leads not to immunity from judgment but to heightened accountability. Then Amos deploys a series of seven rhetorical questions drawn from everyday life — two people walking together, a lion roaring, a bird falling in a snare, a trumpet sounding — each building the same logical point: effects have causes, and nothing happens without a reason. The conclusion is stunning: if disaster is coming to Israel, it is because God has ordained it, and if Amos is prophesying, it is because God has spoken and he cannot do otherwise. The chapter then calls Ashdod and Egypt as witnesses to Samaria's moral catastrophe, announces military siege as the consequence, mocks the pitiful "rescue" that will be left, and ends with an oracle against the luxuries of the ruling class — winter houses, summer houses, ivory palaces — and the altars of Bethel where false worship had been enthroned.</p>
+    </div>
+
+    <!-- Map -->
+    <div class="section">
+      <div class="section-label">Locations Map</div>
+      <div class="map-container" id="map-2"></div>
+    </div>
+
+    <!-- Scripture -->
+    <div class="section">
+      <div class="section-label">Scripture · ESV</div>
+      <div class="scripture">
+        <p><sup class="vn">1</sup>Hear this word that the <span class="lord">Lord</span> has spoken against you, O people of Israel, against the whole family that I brought up out of the land of Egypt:</p>
+        <p><sup class="vn">2</sup>"You only have I known<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;of all the families of the earth;<br>
+        therefore I will punish you<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;for all your iniquities."</p>
+        <p><sup class="vn">3</sup>Do two walk together, unless they have agreed to meet? <sup class="vn">4</sup>Does a lion roar in the forest, when he has no prey? Does a young lion cry out from his den, if he has taken nothing? <sup class="vn">5</sup>Does a bird fall in a snare on the earth, when there is no trap for it? Does a snare spring up from the ground, when it has taken nothing? <sup class="vn">6</sup>Is a trumpet blown in a city, and the people are not afraid? Does disaster come to a city, unless the <span class="lord">Lord</span> has done it?</p>
+        <p><sup class="vn">7</sup>"For the Lord <span class="lord">God</span> does nothing without revealing his secret to his servants the prophets. <sup class="vn">8</sup>The lion has roared; who will not fear? The Lord <span class="lord">God</span> has spoken; who can but prophesy?"</p>
+        <p><sup class="vn">9</sup>Proclaim to the strongholds in Ashdod and to the strongholds in the land of Egypt, and say, "Assemble yourselves on the mountains of Samaria, and see the great tumults within her, and the oppressed in her midst." <sup class="vn">10</sup>"They do not know how to do right," declares the <span class="lord">Lord</span>, "those who store up violence and robbery in their strongholds."</p>
+        <p><sup class="vn">11</sup>Therefore thus says the Lord <span class="lord">God</span>: "An adversary shall surround the land and bring down your defenses from you, and your strongholds shall be plundered."</p>
+        <p><sup class="vn">12</sup>Thus says the <span class="lord">Lord</span>: "As the shepherd rescues from the mouth of the lion two legs, or a piece of an ear, so shall the people of Israel who dwell in Samaria be rescued, with the corner of a couch and part of a bed."</p>
+        <p><sup class="vn">13</sup>Hear, and testify against the house of Jacob, declares the Lord <span class="lord">God</span>, the God of hosts, <sup class="vn">14</sup>that on the day I punish Israel for his transgressions, I will punish the altars of Bethel, and the horns of the altar shall be cut off and fall to the ground. <sup class="vn">15</sup>I will strike the winter house along with the summer house, and the houses of ivory shall perish, and the great houses shall come to an end," declares the <span class="lord">Lord</span>.</p>
+      </div>
+    </div>
+
+    <!-- Translation Notes -->
+    <div class="section trans-notes">
+      <div class="section-label">Translation Notes</div>
+      <ul>
+        <li><strong>v.2 "known" (ESV, KJV, NRSV) vs. "chosen" (NIV):</strong> The Hebrew <em>yādaʿ</em> literally means "to know," but in covenantal context it carries the force of intimate, elective relationship — similar to how "know" functions in Genesis 4:1. The NIV renders "chosen" to make the covenantal sense explicit, but ESV, KJV, and NRSV preserve the richer, more ambiguous Hebrew word, which is preferred by most commentators as it maintains the depth of personal relationship that makes the betrayal so grave.</li>
+        <li><strong>v.6 "Does disaster come to a city, unless the Lord has done it?" (ESV) vs. "shall there be evil in a city, and the LORD hath not done it?" (KJV):</strong> The Hebrew <em>rāʿāh</em> can mean "evil" in a moral sense or "disaster/calamity" in a natural sense. KJV's "evil" risks misreading God as the author of moral evil; ESV's "disaster" more precisely denotes calamity, consistent with God's sovereign providence over events without making him the origin of human sin. NRSV and NIV agree with ESV.</li>
+        <li><strong>v.12 "with the corner of a couch and part of a bed" (ESV) vs. "in the corner of a bed, and in Damascus in a couch" (KJV):</strong> The KJV follows a different textual tradition that mentions Damascus and reads awkwardly. Most modern translations (ESV, NIV, NRSV) follow the Masoretic text differently and interpret the verse as an ironic rescue — only pathetic scraps will be saved, like a shepherd retrieving a chewed-up ear to prove a sheep was killed by a predator.</li>
+      </ul>
+    </div>
+
+    <!-- Commentary -->
+    <div class="section commentary">
+      <div class="section-label">Commentary</div>
+      <p><strong>Election as Burden, Not Privilege.</strong> The opening verse is one of the most theologically loaded in all the prophets. Calvin wrestled extensively with it: far from making Israel safe, their unique covenant relationship with God makes them more susceptible to judgment, not less. "To whom much is given, much will be required" (Luke 12:48) is anticipated here. The ESV Study Bible notes that the Hebrew word <em>yādaʿ</em> ("known") in covenantal contexts describes the intimacy of a marriage relationship — Israel has been the Lord's bride, and her unfaithfulness is therefore not merely a crime but a personal betrayal. Matthew Henry emphasizes that this verse demolishes the popular theology that being God's people guarantees protection regardless of behavior.</p>
+      <p><strong>The Seven Rhetorical Questions.</strong> Verses 3–6 contain one of the most elegant rhetorical sequences in prophetic literature. Andersen and Freedman trace the logic carefully: each question pairs a cause with its effect in the natural world, establishing by analogy that in the moral-spiritual world there is likewise a necessary connection between cause and effect. The questions move from the social (two people walking together), to the predatory (lion roaring, bird falling), to the civil (trumpet sounding in the city), to the theological (disaster coming to a city). The cumulative effect is irresistible: Amos's prophetic ministry is not self-generated but divinely caused, just as the lion's roar is caused by its prey.</p>
+      <p><strong>The Prophet's Compulsion.</strong> Verse 8 — "The lion has roared; who will not fear? The Lord God has spoken; who can but prophesy?" — is Amos's own account of prophetic vocation as irresistible compulsion, not career choice. Motyer notes the parallel structure: the lion's roar produces fear in humans as an automatic response; God's word produces prophecy in the prophet as an equally automatic response. This is not mere metaphor — Amos is defending his right to prophesy in the northern kingdom despite being a southerner, and he grounds that right not in institutional authorization but in divine necessity. Calvin sees in this verse a template for all true preaching: the word of God creates the preacher, not the other way around.</p>
+      <p><strong>Samaria Indicted Before Pagan Witnesses.</strong> The call to Ashdod and Egypt to witness Samaria's wickedness in verses 9–10 is a profound reversal. Ashdod was Philistine; Egypt was the ancient oppressor. Yet these nations are invited to stand on Samaria's mountains and look at the violence and robbery stored up there. Keil and Delitzsch note the bitter irony: Israel, brought out of Egypt precisely to model a just society, has become so corrupt that Egypt herself would be shocked. The NRSV Study Bible observes that this rhetorical device — calling pagan nations as moral witnesses — appears elsewhere in the prophets (Isaiah 1, Micah 6) and functions as a form of public shaming before the international court of human conscience.</p>
+      <p><strong>Luxury and Its End.</strong> The chapter closes with an inventory of wealth that will be destroyed: winter houses and summer houses (the preserve of the very rich), houses of ivory (archaeologically confirmed — ivory inlays have been found in Samaria from this period), and the altars of Bethel. The ESV Study Bible notes that Jeroboam I had established Bethel as the alternative cult center to Jerusalem, complete with golden calves, and that the "horns of the altar" were points of refuge in ancient law (1 Kings 1:50). When those horns are cut off, there is no sanctuary left. Motyer reads the entire chapter as a tight argument: election means knowledge, knowledge means accountability, accountability means judgment, and judgment means the end of every false refuge — liturgical, architectural, and military alike.</p>
+    </div>
+
+    <!-- Interpretive Note -->
+    <div class="section">
+      <div class="section-label">Interpretive Note</div>
+      <div class="interp-note">Some critical scholars read verse 6b — "Does disaster come to a city, unless the Lord has done it?" — as an early statement of absolute divine determinism, but most evangelical commentators (including Motyer and the ESV Study Bible) interpret it as an affirmation of God's providential sovereignty over historical events rather than a denial of human moral agency or secondary causation.</div>
+    </div>
+
+    <!-- Related Psalm -->
+    <div class="section">
+      <div class="section-label">Related Psalm</div>
+      <div class="psalm-header">Psalm 29 — <em>"The voice of the Lord"</em></div>
+      <div class="scripture">
+        <p><sup class="vn">3</sup>The voice of the <span class="lord">Lord</span> is over the waters;<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;the God of glory thunders,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;the <span class="lord">Lord</span>, over many waters.<br>
+        <sup class="vn">4</sup>The voice of the <span class="lord">Lord</span> is powerful;<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;the voice of the <span class="lord">Lord</span> is full of majesty.<br>
+        <sup class="vn">10</sup>The <span class="lord">Lord</span> sits enthroned over the flood;<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;the <span class="lord">Lord</span> sits enthroned as king forever.<br>
+        <sup class="vn">11</sup>May the <span class="lord">Lord</span> give strength to his people!<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;May the <span class="lord">Lord</span> bless his people with peace!</p>
+      </div>
+      <div class="psalm-connection">Amos 3:8 ("the lion has roared; who will not fear?") resonates with Psalm 29's sevenfold celebration of the thundering divine voice — both texts insist that when God speaks, the only appropriate human response is awe, fear, and surrender.</div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="day-nav">
+      <button class="nav-btn" onclick="showDay(1)">← Previous Day</button>
+      <button class="nav-btn" onclick="showDay(3)">Next Day →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     DAY 4 — AMOS 4
+═══════════════════════════════════════════════════════════ -->
+<div class="day-panel" id="day-3">
+  <div class="day-card">
+    <div class="day-hero">
+      <div class="day-label">Day 4 of 7</div>
+      <h2>Amos 4 — Prepare to Meet Your God</h2>
+      <div class="chapter-title">"Yet you did not return to me, declares the <span class="lord">Lord</span>"</div>
+    </div>
+
+    <!-- Overview -->
+    <div class="section overview">
+      <div class="section-label">Chapter Overview</div>
+      <p>Amos 4 is one of the most confrontational chapters in the entire Bible. It opens with the shocking address of Israel's wealthy women as "cows of Bashan" — pampered livestock fattening themselves while demanding their husbands bring them more wine, oblivious to the poverty they're causing. They will be led away on hooks like captured animals. Then comes a scorching piece of sarcasm: Amos invites them to come to Bethel and Gilgal and sin more enthusiastically, since religious ceremony is all they're interested in anyway. The heart of the chapter is a fivefold recital of divine chastisements that God has already sent — famine, drought, agricultural blight, plague, and earthquake-level catastrophe — each followed by the haunting, sorrowful refrain: "yet you did not return to me, declares the Lord." The implication is devastating: God tried discipline, and it failed to produce repentance. Therefore, chapter 4 ends not with another specific punishment but with a bare, terrifying summons: "Prepare to meet your God, O Israel!" — followed by a doxology reminding them exactly who that God is.</p>
+    </div>
+
+    <!-- Map -->
+    <div class="section">
+      <div class="section-label">Locations Map</div>
+      <div class="map-container" id="map-3"></div>
+    </div>
+
+    <!-- Scripture -->
+    <div class="section">
+      <div class="section-label">Scripture · ESV</div>
+      <div class="scripture">
+        <p><sup class="vn">1</sup>Hear this word, you cows of Bashan, who are on the mountain of Samaria, who oppress the poor, who crush the needy, who say to your husbands, "Bring, that we may drink!"</p>
+        <p><sup class="vn">2</sup>The Lord <span class="lord">God</span> has sworn by his holiness that, behold, the days are coming upon you, when they shall take you away with hooks, even the last of you with fishhooks. <sup class="vn">3</sup>And you shall go out through the breaches, each one straight ahead; and you shall be cast out into Harmon," declares the <span class="lord">Lord</span>.</p>
+        <p><sup class="vn">4</sup>"Come to Bethel, and transgress; to Gilgal, and multiply transgression; bring your sacrifices every morning, your tithes every three days; <sup class="vn">5</sup>offer a sacrifice of thanksgiving of that which is leavened, and proclaim freewill offerings, announce them; for so you love to do, O people of Israel!" declares the Lord <span class="lord">God</span>.</p>
+        <p><sup class="vn">6</sup>"I gave you cleanness of teeth in all your cities, and lack of bread in all your places, yet you did not return to me," declares the <span class="lord">Lord</span>.</p>
+        <p><sup class="vn">7</sup>"I also withheld the rain from you when there were yet three months to the harvest; I would send rain on one city, and send no rain on another city; one field would have rain, and the field on which it did not rain would wither. <sup class="vn">8</sup>So two or three cities would wander to another city to drink water, and would not be satisfied; yet you did not return to me," declares the <span class="lord">Lord</span>.</p>
+        <p><sup class="vn">9</sup>"I struck you with blight and mildew; your many gardens and your vineyards, your fig trees and your olive trees the locust devoured; yet you did not return to me," declares the <span class="lord">Lord</span>.</p>
+        <p><sup class="vn">10</sup>"I sent among you a pestilence after the manner of Egypt; I killed your young men with the sword, and carried away your horses, and I made the stench of your camp go up into your nostrils; yet you did not return to me," declares the <span class="lord">Lord</span>.</p>
+        <p><sup class="vn">11</sup>"I overthrew some of you, as when God overthrew Sodom and Gomorrah, and you were as a brand plucked from the burning; yet you did not return to me," declares the <span class="lord">Lord</span>.</p>
+        <p><sup class="vn">12</sup>"Therefore thus I will do to you, O Israel; because I will do this to you, prepare to meet your God, O Israel!"</p>
+        <p><sup class="vn">13</sup>For behold, he who forms the mountains and creates the wind, and declares to man what is his thought, who makes the morning darkness, and treads on the heights of the earth— the <span class="lord">Lord</span>, the God of hosts, is his name!</p>
+      </div>
+    </div>
+
+    <!-- Translation Notes -->
+    <div class="section trans-notes">
+      <div class="section-label">Translation Notes</div>
+      <ul>
+        <li><strong>v.1 "cows of Bashan" — all translations preserve this image:</strong> ESV, KJV, NIV, and NRSV all maintain the startling metaphor. Bashan (modern Golan Heights) was famous for its well-fed cattle (Deuteronomy 32:14; Psalm 22:12). The wealthy women of Samaria are compared to these fat, pampered animals — a biting social satire. Some modern feminist readers find the metaphor condescending, but the text's target is economic oppression: these women are enabling and demanding the luxury that crushes the poor.</li>
+        <li><strong>v.3 "Harmon" (ESV) vs. uncertain renderings:</strong> The word <em>haharmônāh</em> appears only here in the Hebrew Bible and its meaning is genuinely unknown. KJV renders "palace," NIV has "Hermon" (a mountain), NRSV "Harmon." The ESV follows the NRSV. Some scholars emend to "Armenia" (a place of exile). The text may intend deliberate obscurity — an unknown place of disgrace to which the exiles will be flung.</li>
+        <li><strong>v.13 "declares to man what is his thought" (ESV) vs. "declareth unto man what is his thought" (KJV):</strong> The Hebrew could mean God declares his own thoughts to humanity, or that God reveals to each person his own (hidden) thoughts. ESV preserves the ambiguity. The NIV renders "he who reveals his thoughts to mankind," taking God as the subject of "thoughts." This doxology functions as a signature — the God who disciplines Israel is the Creator of the cosmos.</li>
+      </ul>
+    </div>
+
+    <!-- Commentary -->
+    <div class="section commentary">
+      <div class="section-label">Commentary</div>
+      <p><strong>"Cows of Bashan" — The Satire of Comfort.</strong> The opening address is deliberately brutal. Matthew Henry notes that calling these women "cows" is not incidental rudeness but a precise theological point: they have lost their humanity through their appetite. Bashan's cattle were famous throughout the ancient Near East for their sleekness and size; the wealthy women of Samaria have achieved the same well-fed oblivion to suffering. Motyer observes that "who say to their husbands, 'Bring, that we may drink!'" reveals a social system in which women of the ruling class were demanding consumers of a prosperity built on the oppression of the poor. The prophetic satire refuses to let comfort be comfortable.</p>
+      <p><strong>Ironic Worship.</strong> The call in verses 4–5 to "come to Bethel, and transgress; to Gilgal, and multiply transgression" is among the most withering satire in prophetic literature. Calvin recognizes it as a figure called <em>permissio</em>: Amos grants permission sarcastically, because the activity he "encourages" is in fact the very problem. Bethel and Gilgal were the two great northern cult sites, where the Israelites were scrupulously performing sacrifices, tithes, and thank offerings — all while crushing the poor. Keil and Delitzsch point out that the command "bring your sacrifices every morning, your tithes every three days" is a hyperbolical parody of overenthusiastic religiosity. The worship is real, the tithes are paid, the offerings are abundant — and none of it reaches God because the heart behind it is wrong.</p>
+      <p><strong>The Fivefold Refrain: Discipline Without Repentance.</strong> The five chastisements of verses 6–11 follow a careful literary pattern, each ending with the refrain "yet you did not return to me." Andersen and Freedman analyze this structure as a covenant lawsuit, drawing on the list of curses in Deuteronomy 28 and Leviticus 26 — God is not acting arbitrarily but within the terms of the covenant. Famine ("cleanness of teeth"), drought, agricultural devastation (blight, mildew, locusts), military plague, and earthquake-level destruction have all already happened. Each was meant to function as a signpost pointing Israel back to God. Each was ignored. The ESV Study Bible notes that the progression is significant: God begins with the mildest chastisements (hunger) and escalates to the catastrophic ("overthrew some of you, as when God overthrew Sodom"). The patience of God is on display precisely in the length and escalation of this list.</p>
+      <p><strong>"Prepare to Meet Your God."</strong> Verse 12 is one of the most terrifying verses in the prophets. Because the five chastisements have produced no repentance, God announces that something qualitatively different is coming — but does not specify what. The vagueness is itself the threat. Motyer writes: "This is not an invitation to spiritual encounter but a summons before the judge." The phrase "prepare to meet" in the ancient Near East was used for military confrontation — armies "preparing to meet" enemies. The same God who sent drought and locust as corrective discipline will now come as an enemy. Matthew Henry comments that this verse should cause believers to examine whether they have responded to lesser providences with repentance, lest they too face a more direct and terrible encounter with divine justice.</p>
+      <p><strong>The Doxology: Who This God Is.</strong> Verse 13's doxology — the first of three such hymnic fragments in Amos (see also 5:8–9 and 9:5–6) — identifies the God of these judgments as the Creator of mountains, wind, human thought, and the alternation of light and darkness. The ESV Study Bible notes that this doxology functions as a signature: the prophet wants Israel to understand that the God who is about to meet them is not a regional deity manageable by proper ritual — he is the God who forms mountains and treads upon them. Keil and Delitzsch see in the doxology a comfort-threatening clarification: every instinct Israel might have to minimize or domesticate the coming judgment is countered by this cosmic portrait of the divine majesty.</p>
+    </div>
+
+    <!-- Interpretive Note -->
+    <div class="section">
+      <div class="section-label">Interpretive Note</div>
+      <div class="interp-note">Verse 12 — "prepare to meet your God" — has been interpreted by some as an invitation to repentance (a final mercy), but the accumulated weight of the five failed chastisements and the rhetorical context strongly suggest it is a judicial summons rather than a gracious call, representing the end of the discipline cycle and the beginning of direct judgment.</div>
+    </div>
+
+    <!-- Related Psalm -->
+    <div class="section">
+      <div class="section-label">Related Psalm</div>
+      <div class="psalm-header">Psalm 81 — <em>"But my people did not listen to my voice"</em></div>
+      <div class="scripture">
+        <p><sup class="vn">10</sup>I am the <span class="lord">Lord</span> your God,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;who brought you up out of the land of Egypt.<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;Open your mouth wide, and I will fill it.<br>
+        <sup class="vn">11</sup>But my people did not listen to my voice;<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;Israel would not submit to me.<br>
+        <sup class="vn">12</sup>So I gave them over to their stubborn hearts,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;to follow their own counsels.<br>
+        <sup class="vn">13</sup>Oh, that my people would listen to me,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;that Israel would walk in my ways!</p>
+      </div>
+      <div class="psalm-connection">Psalm 81 expresses the same divine sorrow as Amos 4's fivefold refrain — God offered provision and grace, Israel refused to listen, and divine patience finally gave way to the grief of abandonment; both texts display a God who longs to bless but will not override persistent, willful rejection.</div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="day-nav">
+      <button class="nav-btn" onclick="showDay(2)">← Previous Day</button>
+      <button class="nav-btn" onclick="showDay(4)">Next Day →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     DAY 5 — AMOS 5
+═══════════════════════════════════════════════════════════ -->
+<div class="day-panel" id="day-4">
+  <div class="day-card">
+    <div class="day-hero">
+      <div class="day-label">Day 5 of 7</div>
+      <h2>Amos 5 — Seek the Lord and Live</h2>
+      <div class="chapter-title">"Let justice roll down like waters"</div>
+    </div>
+
+    <!-- Overview -->
+    <div class="section overview">
+      <div class="section-label">Chapter Overview</div>
+      <p>Amos 5 is the emotional and theological center of the book. It opens shockingly with a funeral lament sung over Israel as if she is already dead — a rhetorical device that makes the urgency of the call to repentance almost unbearable. The prophet alternates between announcement of doom and genuine calls to seek God and live, creating a rhythmic tension between grace and judgment. Key themes: the corruption of the judicial system (the gate), the uselessness of cult worship disconnected from justice, the terrible misunderstanding of the Day of the Lord, and the soaring climax of verse 24. The warning about the Day of the Lord is particularly important: Israel had been looking forward to it as the day God would vindicate them over their enemies. Amos shatters this comfortable expectation — the Day of the Lord will be darkness for Israel precisely because of their sin. God despises their worship not because worship is bad but because worship divorced from justice is fraudulent. The chapter ends with the star-god idolatry of Israel revealed and exile pronounced as the consequence.</p>
+    </div>
+
+    <!-- Map -->
+    <div class="section">
+      <div class="section-label">Locations Map</div>
+      <div class="map-container" id="map-4"></div>
+    </div>
+
+    <!-- Scripture -->
+    <div class="section">
+      <div class="section-label">Scripture · ESV</div>
+      <div class="scripture">
+        <p><sup class="vn">1</sup>Hear this word that I take up over you in lamentation, O house of Israel:</p>
+        <div class="poetry"><sup class="vn">2</sup>"Fallen, no more to rise,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;is the virgin Israel;<br>
+        forsaken on her land,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;with none to raise her up."</div>
+        <p><sup class="vn">3</sup>For thus says the Lord <span class="lord">God</span>: "The city that went out a thousand shall have a hundred left, and that which went out a hundred shall have ten left to the house of Israel."</p>
+        <p><sup class="vn">4</sup>For thus says the <span class="lord">Lord</span> to the house of Israel: "Seek me and live; <sup class="vn">5</sup>but do not seek Bethel, and do not enter into Gilgal or cross over to Beersheba; for Gilgal shall surely go into exile, and Bethel shall come to nothing."</p>
+        <p><sup class="vn">6</sup>Seek the <span class="lord">Lord</span> and live, lest he break out like fire in the house of Joseph, and it devour, with none to quench it for Bethel,</p>
+        <div class="poetry"><sup class="vn">7</sup>O you who turn justice to wormwood<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and cast down righteousness to the earth!</div>
+        <p><sup class="vn">8</sup>He who made the Pleiades and Orion, and turns deep darkness into the morning and darkens the day into night, who calls for the waters of the sea and pours them out on the surface of the earth, the <span class="lord">Lord</span> is his name; <sup class="vn">9</sup>who makes destruction flash forth against the strong, so that destruction comes upon the fortress.</p>
+        <div class="poetry"><sup class="vn">10</sup>They hate him who reproves in the gate,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and they abhor him who speaks the truth.<br>
+        <sup class="vn">11</sup>Therefore because you trample on the poor<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and you exact taxes of grain from him,<br>
+        you have built houses of hewn stone,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;but you shall not dwell in them;<br>
+        you have planted pleasant vineyards,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;but you shall not drink their wine.<br>
+        <sup class="vn">12</sup>For I know how many are your transgressions<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and how great are your sins—<br>
+        you who afflict the righteous, who take a bribe,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and turn aside the needy in the gate.<br>
+        <sup class="vn">13</sup>Therefore he who is prudent will keep silent in such a time,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;for it is an evil time.</div>
+        <div class="poetry"><sup class="vn">14</sup>Seek good, and not evil,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;that you may live;<br>
+        and so the <span class="lord">Lord</span>, the God of hosts, will be with you,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;as you have said.<br>
+        <sup class="vn">15</sup>Hate evil, and love good,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and establish justice in the gate;<br>
+        it may be that the <span class="lord">Lord</span>, the God of hosts,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;will be gracious to the remnant of Joseph.</div>
+        <p><sup class="vn">16</sup>Therefore thus says the <span class="lord">Lord</span>, the God of hosts, the Lord: "In all the squares there shall be wailing, and in all the streets they shall say, 'Alas! Alas!' They shall call the farmers to mourning and to wailing those who are skilled in lamentation. <sup class="vn">17</sup>And in all vineyards there shall be wailing, for I will pass through your midst," says the <span class="lord">Lord</span>.</p>
+        <div class="poetry"><sup class="vn">18</sup>Woe to you who desire the day of the <span class="lord">Lord</span>!<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;Why would you have the day of the <span class="lord">Lord</span>?<br>
+        It is darkness, and not light,<br>
+        <sup class="vn">19</sup>&nbsp;&nbsp;&nbsp;&nbsp;as if a man fled from a lion,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and a bear met him,<br>
+        or went into the house and leaned his hand against the wall,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and a serpent bit him.<br>
+        <sup class="vn">20</sup>Is not the day of the <span class="lord">Lord</span> darkness, and not light,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and gloom with no brightness in it?</div>
+        <p><sup class="vn">21</sup>"I hate, I despise your feasts, and I take no delight in your solemn assemblies. <sup class="vn">22</sup>Even though you offer me your burnt offerings and grain offerings, I will not accept them; and the peace offerings of your fattened animals, I will not look upon them. <sup class="vn">23</sup>Take away from me the noise of your songs; to the melody of your harps I will not listen.</p>
+        <div class="poetry"><sup class="vn">24</sup>But let justice roll down like waters,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and righteousness like an ever-flowing stream.</div>
+        <p><sup class="vn">25</sup>Did you bring to me sacrifices and offerings during the forty years in the wilderness, O house of Israel? <sup class="vn">26</sup>You shall take up Sikkuth your king, and Kiyyun your star-god— your images that you made for yourselves, <sup class="vn">27</sup>and I will send you into exile beyond Damascus," says the <span class="lord">Lord</span>, whose name is the God of hosts.</p>
+      </div>
+    </div>
+
+    <!-- Translation Notes -->
+    <div class="section trans-notes">
+      <div class="section-label">Translation Notes</div>
+      <ul>
+        <li><strong>v.2 "virgin Israel" — all translations agree:</strong> The Hebrew <em>bĕtûlat yiśrāʾēl</em> is rendered "virgin Israel" across ESV, KJV, NIV, and NRSV. The term does not imply sexual innocence here but rather personifies Israel as a young woman in the prime of life, now lying dead on her land — the imagery is of a young life cut short, a tragic death before its time. The lament ("qinah") meter of verse 2 in the Hebrew (3+2 beats) is the classic dirge meter, underscoring that this is a funeral song sung over someone still alive.</li>
+        <li><strong>v.24 "ever-flowing stream" (ESV, NIV) vs. "mighty stream" (NRSV) vs. "mighty stream" (KJV: "mighty waters"):</strong> The Hebrew <em>ʾêtān</em> means perennial, never-drying — a wadi that flows year-round rather than only seasonally. ESV's "ever-flowing stream" precisely captures the Hebrew's emphasis on reliability and inexhaustibility. KJV's "mighty waters" somewhat obscures the specific image: the contrast is not between weak and strong but between seasonal and permanent, between intermittent justice and constant, reliable righteousness.</li>
+        <li><strong>vv.25–26 — deeply disputed passage:</strong> The syntax is difficult and the names Sikkuth and Kiyyun are probably the Assyrian astral deities Sakkut and Kaiwan (Saturn), with the Hebrew vowels deliberately changed to <em>šiqqûṣ</em> ("abomination") as a scribal insult. Stephen quotes this passage in Acts 7:42–43 following the LXX, which reads it differently. KJV renders "Moloch" and "Chiun" based on different manuscript readings. The ESV follows the Masoretic tradition with the best available scholarship.</li>
+      </ul>
+    </div>
+
+    <!-- Commentary -->
+    <div class="section commentary">
+      <div class="section-label">Commentary</div>
+      <p><strong>The Funeral Lament as Rhetorical Shock.</strong> Amos begins chapter 5 by singing a funeral song ("lamentation" — Hebrew <em>qinah</em>) over Israel while she is still alive. This is a form of prophetic symbolic action performed in words: by lamenting as if the death has already occurred, Amos declares the judgment certain. Matthew Henry notes the pastoral as well as prophetic wisdom here: Amos is not merely predicting doom but using it to motivate repentance. The decimation formula — a city of 1,000 left with 100, a city of 100 left with 10 — suggests a 90% casualty rate from military conquest. This is catastrophic by any measure, and the prophet's willingness to sing the funeral now is an act of extreme love: wake up before it is too late.</p>
+      <p><strong>Seek Me, Not the Shrines.</strong> The threefold call to seek the Lord in verses 4–6 and 14–15 is the grace note in a chapter full of judgment. Calvin observes that Amos deliberately contrasts "seek me" with "seek Bethel" and "enter Gilgal" — the shrines are not neutral alternatives to seeking God, they are competitors to him. Motyer notes the wordplay: "Gilgal shall surely go into exile" (<em>hagilgāl gālōh yigleh</em>) and "Bethel shall come to nothing" (<em>bêt-ʾēl yihyeh lĕʾāwen</em>) — Bethel, "house of God," will become Aven, "house of wickedness/emptiness." The very names of the holy places will be reversed. The call to seek God is urgent precisely because the alternatives are doomed.</p>
+      <p><strong>The Doxology and the Corruption of the Courts.</strong> The doxology in verses 8–9 interrupts the social indictment to remind the listeners that the God of justice is also the God of creation — the maker of Pleiades and Orion, the one who turns darkness into morning. Keil and Delitzsch note that these astronomical references were particularly poignant since Israel's star-god worship (revealed at the chapter's end) was a form of nature religion — worshipping the stars rather than the One who made them. The indictment in verses 10–12 focuses on the judicial process: the gate (the place of legal proceedings in Israelite cities) has been corrupted by hatred of truth-tellers and bribery. The poor are turned away; the honest advocate is despised. God has been watching and counting: "I know how many are your transgressions."</p>
+      <p><strong>The Day of the Lord Reinterpreted.</strong> Verses 18–20 represent one of Amos's most significant theological contributions. Israel had developed a popular theology of the Day of the Lord as the day when God would spectacularly vindicate Israel over all her enemies — a day to look forward to, to desire. Amos demolishes this: the Day of the Lord is indeed coming, but for sinful Israel it will be darkness, not light. The triple illustration — lion to bear to serpent — describes inescapable calamity. The ESV Study Bible notes that Amos is not denying the Day of the Lord but radically redefining who will benefit from it. This reinterpretation will be picked up by Isaiah, Zephaniah, Malachi, and ultimately the New Testament's theology of judgment.</p>
+      <p><strong>Justice Like Waters.</strong> Verse 24 is perhaps the most famous verse in all of Amos, and one of the most famous in all the Hebrew prophets. Dr. Martin Luther King Jr. quoted it at the March on Washington in 1963 ("We will not be satisfied until justice rolls down like waters and righteousness like a mighty stream"), ensuring its place in modern consciousness. But Motyer and the ESV Study Bible emphasize the verse's original context: it is not a standalone social program but a statement about God's prior requirement. God despises Israel's worship not because he opposes worship but because their worship exists in radical disconnect from their daily treatment of the poor. The metaphor of "ever-flowing stream" (perennial wadi) contrasts with seasonal streams — justice must be constant, not occasional, systemic, not episodic.</p>
+    </div>
+
+    <!-- Interpretive Note -->
+    <div class="section">
+      <div class="section-label">Interpretive Note</div>
+      <div class="interp-note">Verse 25 — "Did you bring to me sacrifices and offerings during the forty years in the wilderness?" — has been interpreted by some (following Stephen in Acts 7) as implying that Israel did not sacrifice during the wilderness period at all, but most evangelical commentators understand it as a rhetorical question highlighting that sacrifice without obedience was never God's intention, not a denial of historical sacrificial practice.</div>
+    </div>
+
+    <!-- Related Psalm -->
+    <div class="section">
+      <div class="section-label">Related Psalm</div>
+      <div class="psalm-header">Psalm 85 — <em>"Righteousness and peace kiss each other"</em></div>
+      <div class="scripture">
+        <p><sup class="vn">10</sup>Steadfast love and faithfulness meet;<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;righteousness and peace kiss each other.<br>
+        <sup class="vn">11</sup>Faithfulness springs up from the ground,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and righteousness looks down from the sky.<br>
+        <sup class="vn">12</sup>Yes, the <span class="lord">Lord</span> will give what is good,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and our land will yield its increase.<br>
+        <sup class="vn">13</sup>Righteousness will go before him<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and make his footsteps a way.</p>
+      </div>
+      <div class="psalm-connection">Amos 5:24's vision of justice rolling like waters finds its counterpart in Psalm 85's beautiful eschatological portrait of righteousness and peace kissing — both texts envision a world where God's character is expressed in the social fabric, where justice and steadfast love are not competing values but twin expressions of divine reign.</div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="day-nav">
+      <button class="nav-btn" onclick="showDay(3)">← Previous Day</button>
+      <button class="nav-btn" onclick="showDay(5)">Next Day →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     DAY 6 — AMOS 6
+═══════════════════════════════════════════════════════════ -->
+<div class="day-panel" id="day-5">
+  <div class="day-card">
+    <div class="day-hero">
+      <div class="day-label">Day 6 of 7</div>
+      <h2>Amos 6 — Woe to the Complacent</h2>
+      <div class="chapter-title">"Woe to those who are at ease in Zion"</div>
+    </div>
+
+    <!-- Overview -->
+    <div class="section overview">
+      <div class="section-label">Chapter Overview</div>
+      <p>Amos 6 fires a "woe" at the comfortable ruling classes of both Jerusalem and Samaria — the two capitals that should have been leading their nations in justice and covenant faithfulness are instead exemplars of pampered self-indulgence. The chapter opens by asking them to look at the fallen kingdoms of Calneh, Hamath, and Gath — great powers, now reduced. Are you better than they were? Do you think you are immune? The central section is a devastating portrait of luxury: ivory beds, fine meat, idle music-making, wine drunk not from cups but from bowls, the finest oils slathered on — all while the nation is spiritually and morally ruining itself. The most chilling verse is 10: after mass death, survivors are so terrified to invoke God's name that they hush each other. The chapter closes with Israel's military boasting — celebrating victories over Lo-debar and Karnaim — exposed as foolish wordplay on "nothing" and "horns." The final threat is the unnamed "nation" (Assyria) that God will raise to oppress them from northern border to southern boundary.</p>
+    </div>
+
+    <!-- Map -->
+    <div class="section">
+      <div class="section-label">Locations Map</div>
+      <div class="map-container" id="map-5"></div>
+    </div>
+
+    <!-- Scripture -->
+    <div class="section">
+      <div class="section-label">Scripture · ESV</div>
+      <div class="scripture">
+        <p><sup class="vn">1</sup>Woe to those who are at ease in Zion, and to those who feel secure on the mountain of Samaria, the notable men of the first of the nations, to whom the house of Israel comes!</p>
+        <p><sup class="vn">2</sup>Pass over to Calneh, and see, and from there go to Hamath the great; then go down to Gath of the Philistines. Are you better than these kingdoms? Or is their territory greater than your territory,</p>
+        <p><sup class="vn">3</sup>O you who put far away the day of disaster and bring near the seat of violence?</p>
+        <p><sup class="vn">4</sup>Woe to those who lie on beds of ivory and stretch themselves out on their couches, and eat lambs from the flock and calves from the midst of the stall, <sup class="vn">5</sup>who sing idle songs to the sound of the harp and like David invent for themselves instruments of music, <sup class="vn">6</sup>who drink wine in bowls and anoint themselves with the finest oils, but are not grieved over the ruin of Joseph!</p>
+        <p><sup class="vn">7</sup>Therefore they shall now be the first to go into exile, and the revelry of those who stretch themselves out shall pass away.</p>
+        <p><sup class="vn">8</sup>The Lord <span class="lord">God</span> has sworn by himself, declares the <span class="lord">Lord</span>, the God of hosts: "I abhor the pride of Jacob and hate his strongholds, and I will deliver up the city and all that is in it."</p>
+        <p><sup class="vn">9</sup>And if ten men remain in one house, they shall die. <sup class="vn">10</sup>And when a relative or the one who anoints him for burial picks up a body to carry it out of the house, and he says to someone in the innermost room, "Is there still anyone with you?" he replies, "No." And he says, "Silence! We must not mention the name of the <span class="lord">Lord</span>."</p>
+        <p><sup class="vn">11</sup>For behold, the <span class="lord">Lord</span> commands, and the great house shall be struck down into fragments, and the little house into bits.</p>
+        <div class="poetry"><sup class="vn">12</sup>Do horses run on rocks?<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;Does one plow there with oxen?<br>
+        But you have turned justice into poison<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;and the fruit of righteousness into wormwood—</div>
+        <p><sup class="vn">13</sup>you who rejoice in Lo-debar, who say, "Have we not by our own strength captured Karnaim for ourselves?"</p>
+        <p><sup class="vn">14</sup>For behold, I will raise up against you a nation, O house of Israel," declares the <span class="lord">Lord</span>, the God of hosts; "and they shall oppress you from Lebo-hamath to the Brook of the Arabah."</p>
+      </div>
+    </div>
+
+    <!-- Translation Notes -->
+    <div class="section trans-notes">
+      <div class="section-label">Translation Notes</div>
+      <ul>
+        <li><strong>v.5 "who sing idle songs" (ESV) vs. "that chant to the sound of the viol" (KJV):</strong> The Hebrew <em>happorĕṭîm</em> is uncertain — it may mean "improvise," "chant meaninglessly," or "strum idly." The ESV's "sing idle songs" captures the pejorative sense; KJV is more literal about the instrument. NIV has "strum away on their harps like David"; NRSV "sing idle songs." The comparison to David is biting: David composed psalms for God's glory; these people compose entertainment for their own pleasure.</li>
+        <li><strong>v.10 "We must not mention the name of the Lord" (ESV, NIV) vs. "we may not make mention of the name of the LORD" (KJV):</strong> The precise reason for this silence is debated. Most commentators (including Motyer, Andersen and Freedman, and the ESV Study Bible) interpret it as terror — in the midst of mass death, survivors are too afraid to even invoke the divine name, lest they attract further attention from the God who is clearly acting in judgment. Some interpret it as a reversal of the mourning rite of calling on God's name for comfort.</li>
+        <li><strong>v.13 "Lo-debar" and "Karnaim":</strong> These place names also function as wordplays in Hebrew. Lo-debar means "nothing" (literally "no-thing"), and Karnaim means "horns" (symbolic of strength). Amos is mocking Israel's military boasting: they rejoice in capturing "Nothing" and think they've seized "Strength" by their own power. ESV and NRSV preserve the place names, which a footnote explains, while the wordplay is more obvious in Hebrew. The NIV adds footnotes to explain the puns.</li>
+      </ul>
+    </div>
+
+    <!-- Commentary -->
+    <div class="section commentary">
+      <div class="section-label">Commentary</div>
+      <p><strong>Complacency as the Fundamental Sin.</strong> The "woe" that opens chapter 6 — the Hebrew <em>hôy</em>, a mourning cry — is directed at "ease" and "security" that have become self-satisfied. Matthew Henry identifies this as spiritual sloth: the leaders of Israel and Judah have become so accustomed to prosperity that they have ceased to reckon with God's covenant requirements. Calvin notes that Amos addresses both Zion (Jerusalem, capital of Judah) and Samaria (capital of Israel) in the same woe — both kingdoms are equally infected with the disease of comfortable self-satisfaction. The reference to fallen kingdoms in verse 2 (Calneh, Hamath, Gath) functions as a history lesson: great powers do fall, and Israel's greater covenant privileges give her no immunity.</p>
+      <p><strong>The Portrait of Luxury.</strong> Verses 4–6 comprise one of the most precise sociological pictures of elite excess in all of ancient literature. Keil and Delitzsch note that ivory beds were extraordinarily expensive luxury items — the ivory from elephant tusks had to be imported at enormous cost, and these were couches inlaid with ivory panels. The diet — "lambs from the flock and calves from the midst of the stall" — represents veal and milk-fed lamb, the most tender and expensive meats, animals removed from production before they could contribute to the herd's growth. The wine drunk from bowls (<em>mizrāq</em>) rather than cups was a feast-scale indulgence. Motyer's analysis is pointed: not one element of this list is necessarily sinful in isolation, but together they constitute a way of life deliberately insulated from all awareness of suffering.</p>
+      <p><strong>"Not Grieved over the Ruin of Joseph."</strong> The most damning charge in verse 6 is not the luxury itself but the emotional numbing that accompanies it: they are "not grieved over the ruin of Joseph." The ESV Study Bible notes that "ruin of Joseph" refers to the moral and spiritual deterioration of the northern kingdom (Joseph's descendants — Ephraim and Manasseh — formed the core of Israel). The elites are aware, on some level, of the disintegration around them, but their comfort has cauterized their grief. Andersen and Freedman point out that the ability to grieve over communal sin and suffering is itself a mark of covenant solidarity — its absence signals a fundamental breakdown in the covenantal imagination.</p>
+      <p><strong>The Terror of Verse 10.</strong> The scenario in verses 9–10 is among the most haunting in the prophets. Ten men in a house all die. A surviving relative comes to carry out the last body. He calls out to check if anyone remains. "No," comes the reply. Then: "Silence! We must not mention the name of the Lord." Alec Motyer reads this silence as profound theological horror: the survivors are not merely sad, they are terrified. God has been the agent of this mass death, and invoking his name might draw further attention from a God whose judgment is actively operating. This is the opposite of prayer — it is the silence of those who have reason to fear the divine presence. Matthew Henry notes that this is the ultimate consequence of living without recourse to God: when God finally acts in judgment, the very name that should have been their comfort becomes something to avoid.</p>
+      <p><strong>Military Boasting and the Unnamed Enemy.</strong> The ironic wordplay on Lo-debar ("nothing") and Karnaim ("horns of strength") in verse 13 is Amos at his sardonic best. Israel is celebrating military victories and boasting of their own strength — "Have we not by our own strength captured Karnaim for ourselves?" The ESV Study Bible connects this to Jeroboam II's military successes (mentioned in 2 Kings 14:25), which had temporarily expanded Israel's borders. Amos refuses to credit these victories to Israelite prowess. In verse 14, God announces that he will raise "a nation" — almost certainly Assyria, though Amos doesn't name them — to reverse every military gain, pressing Israel from Lebo-hamath in the north to the Brook of the Arabah in the south: the full extent of their current territory, wiped out.</p>
+    </div>
+
+    <!-- Interpretive Note -->
+    <div class="section">
+      <div class="section-label">Interpretive Note</div>
+      <div class="interp-note">Verse 2's reference to Calneh, Hamath, and Gath as comparison cases is disputed: some scholars read it as implying these cities had already fallen before Amos spoke (placing them as recent Assyrian conquests), while others read it as a rhetorical hypothetical — "go look at these great kingdoms; are you really greater than they?" — with the threat being that they will fall as those kingdoms did.</div>
+    </div>
+
+    <!-- Related Psalm -->
+    <div class="section">
+      <div class="section-label">Related Psalm</div>
+      <div class="psalm-header">Psalm 73 — <em>"I was envious of the arrogant"</em></div>
+      <div class="scripture">
+        <p><sup class="vn">3</sup>For I was envious of the arrogant<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;when I saw the prosperity of the wicked.<br>
+        <sup class="vn">12</sup>Behold, these are the wicked;<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;always at ease, they increase in riches.<br>
+        <sup class="vn">17</sup>…until I went into the sanctuary of God;<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;then I discerned their end.<br>
+        <sup class="vn">18</sup>Truly you set them in slippery places;<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;you make them fall to ruin.<br>
+        <sup class="vn">19</sup>How they are destroyed in a moment,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;swept away utterly by terrors!</p>
+      </div>
+      <div class="psalm-connection">Psalm 73 articulates the spiritual crisis that Amos 6 exposes from the other side — the psalmist initially envies the ease and prosperity of the wicked, then enters God's sanctuary and sees their true trajectory: slippery places, sudden ruin, terrors — the same end Amos pronounces on the complacent elite of Samaria.</div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="day-nav">
+      <button class="nav-btn" onclick="showDay(4)">← Previous Day</button>
+      <button class="nav-btn" onclick="showDay(6)">Next Day →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     DAY 7 — AMOS 7
+═══════════════════════════════════════════════════════════ -->
+<div class="day-panel" id="day-6">
+  <div class="day-card">
+    <div class="day-hero">
+      <div class="day-label">Day 7 of 7</div>
+      <h2>Amos 7 — Visions and Confrontation</h2>
+      <div class="chapter-title">"I am setting a plumb line in the midst of my people"</div>
+    </div>
+
+    <!-- Overview -->
+    <div class="section overview">
+      <div class="section-label">Chapter Overview</div>
+      <p>Amos 7 shifts the book into a new mode: vision reports and biographical narrative. The chapter contains three of Amos's five visions (the other two come in chapters 8–9). The first vision — locusts devouring the land — provokes Amos to intercede: "How can Jacob stand? He is so small!" God relents. The second vision — fire consuming even the cosmic deep — again provokes intercession, again God relents. But the third vision — God standing with a plumb line beside a wall — produces no intercession. The verdict is irrevocable: "I will never again pass by them." The shift in the prophet's response is theologically crucial: at some point, intercession ends and judgment is finalized. The biographical section that follows is one of the most vivid confrontation scenes in all the prophets: Amaziah the official priest of the royal shrine at Bethel tells Amos to go back to Judah and make his living prophesying there. Amos's reply is both humble and devastating: he claims no prophetic credentials of his own, only a direct divine commission — and then pronounces a specific, detailed curse on Amaziah personally for attempting to silence the word of God.</p>
+    </div>
+
+    <!-- Map -->
+    <div class="section">
+      <div class="section-label">Locations Map</div>
+      <div class="map-container" id="map-6"></div>
+    </div>
+
+    <!-- Scripture -->
+    <div class="section">
+      <div class="section-label">Scripture · ESV</div>
+      <div class="scripture">
+        <p><sup class="vn">1</sup>This is what the Lord <span class="lord">God</span> showed me: behold, he was forming locusts when the latter growth was just beginning to sprout, and behold, it was the latter growth after the king's mowings. <sup class="vn">2</sup>When they had finished eating the grass of the land, I said, "O Lord <span class="lord">God</span>, please forgive! How can Jacob stand? He is so small!"</p>
+        <p><sup class="vn">3</sup>The <span class="lord">Lord</span> relented concerning this: "It shall not be," said the <span class="lord">Lord</span>.</p>
+        <p><sup class="vn">4</sup>This is what the Lord <span class="lord">God</span> showed me: behold, the Lord <span class="lord">God</span> was calling for a judgment by fire, and it devoured the great deep and was eating up the land. <sup class="vn">5</sup>Then I said, "O Lord <span class="lord">God</span>, please cease! How can Jacob stand? He is so small!"</p>
+        <p><sup class="vn">6</sup>The <span class="lord">Lord</span> relented concerning this: "This also shall not be," said the Lord <span class="lord">God</span>.</p>
+        <p><sup class="vn">7</sup>This is what he showed me: behold, the Lord was standing beside a wall built with a plumb line, with a plumb line in his hand. <sup class="vn">8</sup>And the <span class="lord">Lord</span> said to me, "Amos, what do you see?" And I said, "A plumb line." Then the Lord said, "Behold, I am setting a plumb line in the midst of my people Israel; I will never again pass by them; <sup class="vn">9</sup>the high places of Isaac shall be made desolate, and the sanctuaries of Israel shall be laid waste, and I will rise against the house of Jeroboam with the sword."</p>
+        <p><sup class="vn">10</sup>Then Amaziah the priest of Bethel sent to Jeroboam king of Israel, saying, "Amos has conspired against you in the midst of the house of Israel. The land is not able to bear all his words. <sup class="vn">11</sup>For thus Amos has said, 'Jeroboam shall die by the sword, and Israel must go into exile away from his land.'"</p>
+        <p><sup class="vn">12</sup>And Amaziah said to Amos, "O seer, go, flee away to the land of Judah, and eat bread there, and prophesy there, <sup class="vn">13</sup>but never again prophesy at Bethel, for it is the king's sanctuary, and it is a temple of the kingdom."</p>
+        <p><sup class="vn">14</sup>Then Amos answered and said to Amaziah, "I was no prophet, nor a prophet's son, but I was a herdsman and a dresser of sycamore figs. <sup class="vn">15</sup>But the <span class="lord">Lord</span> took me from following the flock, and the <span class="lord">Lord</span> said to me, 'Go, prophesy to my people Israel.'</p>
+        <p><sup class="vn">16</sup>Now therefore hear the word of the <span class="lord">Lord</span>. You say, 'Do not prophesy against Israel, and do not preach against the house of Isaac.' <sup class="vn">17</sup>Therefore thus says the <span class="lord">Lord</span>: 'Your wife shall be a prostitute in the city, and your sons and your daughters shall fall by the sword, and your land shall be divided up with a measuring line; you yourself shall die in an unclean land, and Israel shall surely go into exile away from its land.'"</p>
+      </div>
+    </div>
+
+    <!-- Translation Notes -->
+    <div class="section trans-notes">
+      <div class="section-label">Translation Notes</div>
+      <ul>
+        <li><strong>v.7–8 "plumb line" (ESV, KJV, NIV, NRSV):</strong> The Hebrew word <em>ʾănāk</em> appears only here and in verse 8, and its meaning "plumb line" (a tool for testing whether a wall is perfectly vertical) is accepted by all major translations, though some scholars propose "tin" (as in the Septuagint) because the word is similar to an Akkadian term for tin. The plumb-line interpretation has the stronger contextual support: the image of God holding the tool against Israel — testing whether she measures up — is thematically coherent with the surrounding chapters' emphasis on moral measurement and accountability.</li>
+        <li><strong>v.14 "I was no prophet, nor a prophet's son" (ESV) vs. "I was no prophet, neither was I a prophet's son" (KJV):</strong> All translations agree on this rendering. The phrase "prophet's son" refers to membership in the prophetic guilds or schools (the "sons of the prophets" mentioned in 1–2 Kings), not biological parentage. Amos is denying that he is a professional prophet by guild or trade — his prophetic calling is entirely a matter of divine initiative, not professional training or institutional appointment.</li>
+        <li><strong>v.17 "Your wife shall be a prostitute in the city" (ESV, NIV) vs. "thy wife shall be an harlot in the city" (KJV):</strong> All translations convey the same devastating oracle. The ESV and NIV use "prostitute," which is accurate. The phrase does not necessarily mean voluntary prostitution but more likely forced sexual slavery as a consequence of military conquest — when the city falls and Amaziah is taken captive, his wife will be at the mercy of the conquering soldiers. This is a specific, personal oracle of judgment directed at the man who tried to silence Amos.</li>
+      </ul>
+    </div>
+
+    <!-- Commentary -->
+    <div class="section commentary">
+      <div class="section-label">Commentary</div>
+      <p><strong>Intercession and Its Limits.</strong> The first two visions in Amos 7 reveal the prophet as intercessor — a side of Amos often missed by readers who see only the thundering judgment preacher. Matthew Henry observes that Amos's prayer ("How can Jacob stand? He is so small!") is a model of prophetic intercession: it appeals not to Israel's worthiness but to her weakness, and not to God's obligation but to his mercy. The fact that God "relented" (Hebrew <em>nāḥam</em>) in response to these prayers demonstrates that intercessory prayer has genuine effect in God's providential governance. Calvin notes that this is not God changing his mind in the sense of being unstable, but God responding within the covenant relationship to his servant's cry — just as Abraham interceded for Sodom and Moses for Israel after the golden calf.</p>
+      <p><strong>The Plumb Line: When Intercession Ends.</strong> The third vision marks a decisive turning point. No intercession is offered; none is possible. Andersen and Freedman analyze the structural logic: the first two visions feature Amos saying "please" and God responding with mercy; the third features God asking a question ("what do you see?") and making a pronouncement. The plumb line is not an instrument of punishment but of assessment — it reveals the truth about whether the wall is straight. Applied to Israel, it reveals that the nation is fundamentally out of true, hopelessly crooked. Keil and Delitzsch note that "I will never again pass by them" reverses the Passover — God passed over Israel in Egypt to spare them from judgment; now he announces he will no longer pass over their sins. The high places of Isaac and the sanctuaries of Israel will be laid waste — the false worship centers will be destroyed by the same military force they tried to appease God's way.</p>
+      <p><strong>Amaziah: The Institutional Enemy of Prophecy.</strong> The confrontation between Amos and Amaziah in verses 10–17 is one of the great set pieces of Old Testament narrative. Amaziah is not a villain in the simple sense — he is doing what establishment religion has always done when prophetic speech threatens the political order. He reports to the king (v.10–11), then orders Amos to leave (v.12–13). His argument is essentially professional and political: this is the king's sanctuary, a temple of the kingdom, not a place for your kind of message. The ESV Study Bible notes that "eat bread there" (v.12) is a reference to making a living — Amaziah assumes Amos is a professional prophet who needs paying customers, and suggests Judah is a better market for his doom-saying. This is the oldest tool of institutional religion against the prophetic: reduce the prophet to an economic actor, discount his message as career-motivated.</p>
+      <p><strong>Amos's Defense: Grace Against Institution.</strong> Amos's reply in verses 14–15 is studied for its theological precision. "I was no prophet, nor a prophet's son" — he disavows professional status entirely. "I was a herdsman and a dresser of sycamore figs" — a dual occupation: cattle-breeder and someone who nicked sycamore figs to accelerate their ripening (an agricultural task considered menial). Then the decisive word: "But the Lord took me from following the flock, and the Lord said to me, 'Go, prophesy to my people Israel.'" Motyer observes the word "but" (<em>waw</em> adversative) is the hinge of the entire defense: his credentials are not institutional but divine, not earned but given. Calvin sees in this a principle of Christian ministry: the one truly called by God needs no other authorization, and cannot be silenced by any human institution.</p>
+      <p><strong>The Oracle Against Amaziah.</strong> The judgment pronounced on Amaziah in verse 17 is extraordinary in its personal specificity. Unlike the corporate judgments that precede it, this oracle names specific consequences for one individual: his wife will be sexually enslaved, his children will be killed by the sword, his land parceled out, he himself will die in exile on foreign (unclean) soil. Motyer reads this as Amos demonstrating that trying to silence the word of God is itself a capital offense — the man who told Amos not to prophesy receives the most specific and devastating personal oracle in the entire book. The judgment ends with Israel going into exile "away from its land" — a summary of the whole book's message, and a reminder that Amaziah's personal fate is inseparable from the nation's fate he tried to protect by silencing the prophet.</p>
+    </div>
+
+    <!-- Interpretive Note -->
+    <div class="section">
+      <div class="section-label">Interpretive Note</div>
+      <div class="interp-note">The precise meaning of Amos's self-description in verse 14 — whether he is saying "I am not a prophet" (present tense, disowning the title even now) or "I was not a prophet" (past tense, before the divine call) — is debated in Hebrew grammar; most modern commentators, including Andersen and Freedman, favor the past tense interpretation: Amos was not a prophet by profession before, but now he has been divinely commissioned and cannot be dismissed as a career prophet.</div>
+    </div>
+
+    <!-- Related Psalm -->
+    <div class="section">
+      <div class="section-label">Related Psalm</div>
+      <div class="psalm-header">Psalm 80 — <em>"Restore us, O God of hosts"</em></div>
+      <div class="scripture">
+        <p><sup class="vn">3</sup>Restore us, O God;<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;let your face shine, that we may be saved!<br>
+        <sup class="vn">7</sup>Restore us, O God of hosts;<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;let your face shine, that we may be saved!<br>
+        <sup class="vn">14</sup>Turn again, O God of hosts!<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;Look down from heaven, and see;<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;have regard for this vine,<br>
+        <sup class="vn">18</sup>then we shall not turn back from you;<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;give us life, and we will call upon your name!<br>
+        <sup class="vn">19</sup>Restore us, O <span class="lord">Lord</span> God of hosts!<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;Let your face shine, that we may be saved!</p>
+      </div>
+      <div class="psalm-connection">Psalm 80's threefold cry for restoration — "Restore us… let your face shine" — echoes Amos's own intercessory posture in the first two visions, and together they articulate the only hope when the plumb line has been set: not human achievement, but the shining of God's face in mercy upon a people who know themselves to be small, weak, and utterly dependent on divine compassion.</div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="day-nav">
+      <button class="nav-btn" onclick="showDay(5)">← Previous Day</button>
+      <button class="nav-btn ghost" disabled>Next Day →</button>
+    </div>
+  </div>
+</div>
+
+<footer class="site-footer">
+  Bible Reading Plan for Andrew &amp; Libby · Scripture quotations from the ESV® Bible · 7-Day Trial: Amos 1–7
+</footer>
+
+<script>
+// ── State ──────────────────────────────────────────
+var currentDay = 0;
+var maps = {};
+
+// ── Map data ───────────────────────────────────────
+var mapData = [
+  // Day 1 — Amos 1
+  {
+    center: [32.0, 35.5], zoom: 6,
+    markers: [
+      { lat: 31.6525, lng: 35.1267, label: "Tekoa" },
+      { lat: 31.7683, lng: 35.2137, label: "Jerusalem" },
+      { lat: 32.7278, lng: 35.0478, label: "Mt. Carmel" },
+      { lat: 33.5102, lng: 36.2913, label: "Damascus" },
+      { lat: 31.5017, lng: 34.4668, label: "Gaza" },
+      { lat: 33.2704, lng: 35.2038, label: "Tyre" },
+      { lat: 30.6167, lng: 35.4833, label: "Teman (Edom)" },
+      { lat: 31.9539, lng: 35.9106, label: "Rabbah (Ammon)" },
+      { lat: 32.2167, lng: 35.7500, label: "Gilead" }
+    ]
+  },
+  // Day 2 — Amos 2
+  {
+    center: [31.8, 35.5], zoom: 7,
+    markers: [
+      { lat: 31.3000, lng: 35.7833, label: "Moab" },
+      { lat: 31.2500, lng: 35.7500, label: "Kerioth" },
+      { lat: 31.7683, lng: 35.2137, label: "Jerusalem (Judah)" },
+      { lat: 32.2762, lng: 35.1929, label: "Samaria (Israel)" }
+    ]
+  },
+  // Day 3 — Amos 3
+  {
+    center: [32.0, 35.2], zoom: 8,
+    markers: [
+      { lat: 32.2762, lng: 35.1929, label: "Samaria" },
+      { lat: 31.9271, lng: 35.2213, label: "Bethel" },
+      { lat: 31.8100, lng: 34.6520, label: "Ashdod" }
+    ]
+  },
+  // Day 4 — Amos 4
+  {
+    center: [32.2, 35.4], zoom: 7,
+    markers: [
+      { lat: 32.2762, lng: 35.1929, label: "Samaria" },
+      { lat: 31.9271, lng: 35.2213, label: "Bethel" },
+      { lat: 31.8333, lng: 35.4333, label: "Gilgal" },
+      { lat: 32.8000, lng: 36.0000, label: "Bashan" }
+    ]
+  },
+  // Day 5 — Amos 5
+  {
+    center: [31.8, 35.1], zoom: 7,
+    markers: [
+      { lat: 31.9271, lng: 35.2213, label: "Bethel" },
+      { lat: 31.8333, lng: 35.4333, label: "Gilgal" },
+      { lat: 31.2518, lng: 34.7913, label: "Beersheba" },
+      { lat: 32.2762, lng: 35.1929, label: "Samaria" }
+    ]
+  },
+  // Day 6 — Amos 6
+  {
+    center: [32.5, 35.5], zoom: 6,
+    markers: [
+      { lat: 31.7683, lng: 35.2137, label: "Jerusalem (Zion)" },
+      { lat: 32.2762, lng: 35.1929, label: "Samaria" },
+      { lat: 34.7500, lng: 36.7167, label: "Hamath" },
+      { lat: 31.8022, lng: 34.8456, label: "Gath" },
+      { lat: 32.6667, lng: 35.6667, label: "Lo-debar" },
+      { lat: 32.7000, lng: 36.0333, label: "Karnaim" }
+    ]
+  },
+  // Day 7 — Amos 7
+  {
+    center: [32.0, 35.2], zoom: 8,
+    markers: [
+      { lat: 31.9271, lng: 35.2213, label: "Bethel" },
+      { lat: 32.2762, lng: 35.1929, label: "Samaria" },
+      { lat: 31.6525, lng: 35.1267, label: "Tekoa" },
+      { lat: 31.7683, lng: 35.2137, label: "Jerusalem (Judah)" }
+    ]
+  }
+];
+
+// ── Tab + Panel switching ──────────────────────────
+function showDay(index) {
+  // Update tabs
+  var tabs = document.querySelectorAll('.tab-btn');
+  tabs.forEach(function(t, i) {
+    t.classList.toggle('active', i === index);
+  });
+
+  // Update panels
+  var panels = document.querySelectorAll('.day-panel');
+  panels.forEach(function(p, i) {
+    p.classList.toggle('active', i === index);
+  });
+
+  currentDay = index;
+
+  // Initialize map for this day
+  setTimeout(function() {
+    initMap(index);
+  }, 50);
+
+  // Scroll to top
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── Map initialization ─────────────────────────────
+function initMap(index) {
+  var containerId = 'map-' + index;
+  var container = document.getElementById(containerId);
+  if (!container) return;
+
+  // Destroy existing map instance
+  if (maps[index]) {
+    maps[index].remove();
+    maps[index] = null;
+    // Clear the container
+    container.innerHTML = '';
+  }
+
+  var data = mapData[index];
+  if (!data) return;
+
+  // Create map
+  var map = L.map(containerId, {
+    center: data.center,
+    zoom: data.zoom,
+    zoomControl: true,
+    scrollWheelZoom: false
+  });
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom: 18
+  }).addTo(map);
+
+  // Custom icon
+  var goldIcon = L.divIcon({
+    className: '',
+    html: '<div style="width:10px;height:10px;background:#a0752a;border:2px solid #7a5a1e;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,0.4);"></div>',
+    iconSize: [10, 10],
+    iconAnchor: [5, 5],
+    popupAnchor: [0, -8]
+  });
+
+  data.markers.forEach(function(m) {
+    L.marker([m.lat, m.lng], { icon: goldIcon })
+      .addTo(map)
+      .bindPopup('<strong style="font-family:Georgia,serif;color:#2c2416;">' + m.label + '</strong>');
+  });
+
+  maps[index] = map;
+}
+
+// ── Initialize first map on load ───────────────────
+window.addEventListener('load', function() {
+  initMap(0);
+});
+</script>
+</body>
+</html>
